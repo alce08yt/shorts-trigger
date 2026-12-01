@@ -1,0 +1,31 @@
+name: trigger-shorts
+
+# Lancia il workflow daily.yml del repo privato yt-shorts-mystery agli orari sotto.
+# Orari UTC: 10:27 (slot 08:00 New York) e 19:41 (slot 17:00 New York).
+on:
+  schedule:
+    - cron: "27 10 * * *"
+    - cron: "41 19 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write   # serve solo al passo keepalive
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lancia daily.yml nel repo privato
+        env:
+          GH_TOKEN: ${{ secrets.SHORTS_DISPATCH_TOKEN }}
+        run: |
+          gh api -X POST repos/alce08yt/yt-shorts-mystery/actions/workflows/daily.yml/dispatches \
+            -f ref=main -f 'inputs[upload]=true'
+
+      # GitHub disattiva i cron dei repo pubblici senza attivita' per 60 giorni:
+      # riabilitare il workflow azzera il contatore.
+      - name: Keepalive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X PUT repos/${{ github.repository }}/actions/workflows/trigger-shorts.yml/enable || true
